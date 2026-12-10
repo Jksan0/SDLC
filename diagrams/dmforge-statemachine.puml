@@ -1,0 +1,29 @@
+@startuml
+skinparam shadowing false
+
+title Диаграмма состояний жизненного цикла боевой сцены и системы «DM Forge»
+
+state "Idle" as Idle : Ожидание выбора кампании\nили загрузки бестиария
+state "EncounterSetup" as Setup : Формирование состава сцены,\nнастройка триггеров и бестиария
+state "CombatActive" as Combat : Активный трекер боя:\nинициатива, HP, статус Alive/Downed
+state "TriggerAlert" as Alert : Подсказка Режиссёра боя\nи проверка концентрации
+state "Autosaving" as Save : Атомарная запись QSaveFile\nи логирование в dmforge.log
+state "ChronicleExport" as Export : Формирование и экспорт\nхроники боя (MD / JSON)
+state "Error" as Error : Ошибка JSON или ввода-вывода\n(запись в dmforge.log)
+
+[*] --> Idle : запуск приложения
+Idle --> Setup : LoadBestiary() [JSON валиден]
+Idle --> Error : ошибка парсинга bestiary.json
+Setup --> Combat : StartCombat() [участников >= 2]
+
+Combat --> Alert : ApplyDamage() [порог TPK / триггер]
+Alert --> Combat : AcknowledgeAlert()
+
+Combat --> Save : TriggerAutosave() [изменено]
+Save --> Combat : сохранение завершено
+Save --> Error : ошибка записи QSaveFile (I/O)
+Error --> Combat : продолжить в памяти
+
+Combat --> Export : EndCombat()
+Export --> Idle : экспорт завершён / новая сессия
+@enduml
