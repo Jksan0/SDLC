@@ -1,5 +1,6 @@
 @startuml
 skinparam shadowing false
+skinparam sequenceLifeLineBorderColor #000000
 autonumber
 
 mainframe sd execute_combat_turn
@@ -66,4 +67,14 @@ else Ошибка ввода-вывода при сохранении
 end
 
 deactivate VM
+
+  destroy DM
+  destroy UI
+  destroy VM
+  destroy Enc
+  destroy Dir
+  destroy Dice
+  destroy Store
+  destroy Log
+
 @enduml
