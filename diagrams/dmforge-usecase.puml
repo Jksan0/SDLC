@@ -1,52 +1,86 @@
 @startuml
-left to right direction
-skinparam packageStyle rectangle
+top to bottom direction
 skinparam shadowing false
+skinparam linetype spline
+skinparam nodesep 30
+skinparam ranksep 38
+skinparam titleFontSize 18
+skinparam usecaseBackgroundColor #FFFFCC
+skinparam usecaseBorderColor #CC0033
+skinparam actorBorderColor #CC0033
+skinparam noteBackgroundColor #FFFBE6
+skinparam noteBorderColor #FF9900
+skinparam rectangleBorderColor #333333
 
 title Диаграмма вариантов использования системы «DM Forge»
 
 actor "Мастер Подземелий\n(Dungeon Master)" as DM
 actor "Локальная файловая\nсистема ОС" as FS
 
-note bottom of DM
+note left of DM
   Управляет боевой сценой,
   очередью инициативы, HP,
   скрытыми бросками костей
   и триггерами за ширмой.
 end note
 
-note bottom of FS
+note right of FS
   Хранит bestiary.json,
   атомарные автосохранения,
   файлы хроники боя
   и журнал dmforge.log.
 end note
 
-rectangle "DM Forge (DM Screen Only)" {
-  usecase "UC-01: Настроить боевую\nсцену и бестиарий" as UC01
-  usecase "UC-02: Вести трекер\nинициативы и HP" as UC02
-  usecase "UC-03: Выполнить скрытый\nбросок костей" as UC03
-  usecase "UC-04: Настроить сценарные\nтриггеры боя" as UC04
-  usecase "UC-05: Экспортировать\nхронику боя (MD / JSON)" as UC05
+rectangle "DM Forge (DM Screen Only)" as system {
+  together {
+    usecase "UC-01: Настроить боевую\nсцену и бестиарий" as UC01
+    usecase "UC-06: Фильтровать\nсуществ по CR и типу" as UC06
+  }
+  together {
+    usecase "UC-02: Вести трекер\nинициативы и HP" as UC02
+    usecase "UC-07: Проверить статус\n(Alive / Downed) и конц." as UC07
+  }
+  together {
+    usecase "UC-03: Выполнить скрытый\nбросок костей" as UC03
+    usecase "UC-08: Рассчитать индекс\nнакала боя (DPR 3 раунда)" as UC08
+  }
+  together {
+    usecase "UC-04: Настроить сценарные\nтриггеры боя" as UC04
+    usecase "UC-09: Атомарно сохранить\n(QSaveFile) и залогировать" as UC09
+  }
+  together {
+    usecase "UC-05: Экспортировать\nхронику боя (MD / JSON)" as UC05
+  }
 
-  usecase "UC-06: Фильтровать\nсуществ по CR и типу" as UC06
-  usecase "UC-07: Проверить статус\n(Alive / Downed) и конц." as UC07
-  usecase "UC-08: Рассчитать индекс\nнакала боя (DPR 3 раунда)" as UC08
-  usecase "UC-09: Атомарно сохранить\n(QSaveFile) и залогировать" as UC09
+  UC01 -[hidden]right-> UC06
+  UC02 -[hidden]right-> UC07
+  UC03 -[hidden]right-> UC08
+  UC04 -[hidden]right-> UC09
+
+  UC01 -[hidden]down-> UC02
+  UC02 -[hidden]down-> UC03
+  UC03 -[hidden]down-> UC04
+  UC04 -[hidden]down-> UC05
+  UC06 -[hidden]down-> UC07
+  UC07 -[hidden]down-> UC08
+  UC08 -[hidden]down-> UC09
 }
 
-DM --> UC01
-DM --> UC02
-DM --> UC03
-DM --> UC04
-DM --> UC05
+DM -left- UC01
+DM -left- UC02
+DM -left- UC03
+DM -left- UC04
+DM -left- UC05
 
-UC06 .> UC01 : <<extend>>
-UC02 .> UC07 : <<include>>
-UC02 .> UC08 : <<include>>
-UC02 .> UC09 : <<include>>
-UC05 .> UC09 : <<include>>
+DM -[hidden]left- UC01
+UC09 -[hidden]left- FS
 
-UC06 -- FS
-UC09 -- FS
+UC06 -left- FS
+UC09 -left- FS
+
+UC06 -[norank,dotted]-> UC01 : <<extend>>
+UC02 -[norank,dotted]-> UC07 : <<include>>
+UC02 -[norank,dotted]-> UC08 : <<include>>
+UC02 -[norank,dotted]-> UC09 : <<include>>
+UC05 -[norank,dotted]-> UC09 : <<include>>
 @enduml
