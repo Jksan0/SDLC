@@ -1,0 +1,52 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title Диаграмма вариантов использования системы «DM Forge»
+
+actor "Мастер Подземелий\n(Dungeon Master)" as DM
+actor "Локальная файловая\nсистема ОС" as FS
+
+note bottom of DM
+  Управляет боевой сценой,
+  очередью инициативы, HP,
+  скрытыми бросками костей
+  и триггерами за ширмой.
+end note
+
+note bottom of FS
+  Хранит bestiary.json,
+  атомарные автосохранения,
+  файлы хроники боя
+  и журнал dmforge.log.
+end note
+
+rectangle "DM Forge (DM Screen Only)" {
+  usecase "UC-01: Настроить боевую\nсцену и бестиарий" as UC01
+  usecase "UC-02: Вести трекер\nинициативы и HP" as UC02
+  usecase "UC-03: Выполнить скрытый\nбросок костей" as UC03
+  usecase "UC-04: Настроить сценарные\nтриггеры боя" as UC04
+  usecase "UC-05: Экспортировать\nхронику боя (MD / JSON)" as UC05
+
+  usecase "UC-06: Фильтровать\nсуществ по CR и типу" as UC06
+  usecase "UC-07: Проверить статус\n(Alive / Downed) и конц." as UC07
+  usecase "UC-08: Рассчитать индекс\nнакала боя (DPR 3 раунда)" as UC08
+  usecase "UC-09: Атомарно сохранить\n(QSaveFile) и залогировать" as UC09
+}
+
+DM --> UC01
+DM --> UC02
+DM --> UC03
+DM --> UC04
+DM --> UC05
+
+UC06 .> UC01 : <<extend>>
+UC02 .> UC07 : <<include>>
+UC02 .> UC08 : <<include>>
+UC02 .> UC09 : <<include>>
+UC05 .> UC09 : <<include>>
+
+UC06 -- FS
+UC09 -- FS
+@enduml

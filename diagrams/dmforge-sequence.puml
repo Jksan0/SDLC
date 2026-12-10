@@ -1,0 +1,69 @@
+@startuml
+skinparam shadowing false
+autonumber
+
+mainframe sd execute_combat_turn
+title Диаграмма последовательности проведения хода боя в системе «DM Forge»
+
+actor "Мастер (DM)" as DM
+participant ":MainWindow" as UI
+participant ":MainViewModel" as VM
+participant ":EncounterService" as Enc
+participant ":EncounterDirector" as Dir
+participant ":DiceRollerService" as Dice
+participant ":JsonSessionStorage" as Store
+participant ":FileLogger" as Log
+
+DM -> UI : Ввести урон / нажать «Следующий ход»
+activate UI
+
+UI -> VM : ApplyDamageCommand(targetId, dmg)
+activate VM
+
+VM -> Enc : applyDamage(targetId, dmg)
+activate Enc
+
+Enc -> Dice : rollConcentrationSave(dc) [если концентрация]
+activate Dice
+Dice --> Enc : RollResult (бросок d20 + мод.)
+deactivate Dice
+
+Enc -> Dir : evaluateTension(roundStats)
+activate Dir
+
+loop [активные триггеры]
+  Dir -> Dir : checkCondition()
+end
+
+Dir --> Enc : TensionMetrics (tpkRiskIndex, alerts)
+deactivate Dir
+
+Enc --> VM : TurnOutcome (HP, статусы, подсказки)
+deactivate Enc
+
+VM -> UI : Обновить таблицу и индикатор накала {< 50 мс}
+deactivate UI
+
+VM ->> Store : saveSessionAsync(snapshot)
+activate Store
+
+alt Атомарная запись QSaveFile успешна
+  Store -> Log : logInfo("Сохранено")
+  activate Log
+  Log --> Store : Записано в dmforge.log
+  deactivate Log
+  Store --> VM : autosaveCompleted()
+else Ошибка ввода-вывода при сохранении
+  Store -> Log : logError(ioError)
+  activate Log
+  Log --> Store : Записано в dmforge.log
+  deactivate Log
+  Store --> VM : autosaveFailed(errorMsg)
+  deactivate Store
+  VM -> UI : Показать предупреждение DM
+  activate UI
+  deactivate UI
+end
+
+deactivate VM
+@enduml
