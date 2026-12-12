@@ -1,0 +1,90 @@
+@startuml DMForge_Deployment_Diagram
+title Диаграмма развёртывания десктопного приложения «DM Forge»
+
+top to bottom direction
+
+<style>
+document {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  BorderThickness 1
+  Margin 12
+}
+</style>
+
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam componentStyle uml2
+skinparam roundcorner 4
+
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  BorderThickness 1.2
+}
+
+skinparam artifact {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+  BorderThickness 1
+}
+
+skinparam folder {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  BorderThickness 1.5
+}
+
+skinparam component {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+  BorderThickness 1
+}
+
+node "Рабочая станция Мастера\n(Windows / Linux)" as Workstation {
+
+  node "Среда выполнения C++17 / Qt 6" as Runtime {
+
+    artifact "DMForge-v1.0-portable.zip\n(Portable / Self-contained)" as Archive #FFFFFF {
+      artifact "DMForge / DMForge.exe" as MainExe
+
+      folder "Libraries & Plugins" as LibsFolder {
+        artifact "<<library>>\nQt6Widgets.dll" as QtWidgets
+        artifact "<<library>>\nQt6Gui.dll" as QtGui
+        artifact "<<library>>\nQt6Core.dll" as QtCore
+        artifact "<<plugin>>\nplatforms/qwindows.dll" as QWindows
+      }
+
+      MainExe --> QtWidgets
+      QtWidgets --> QtGui
+      QtGui --> QtCore
+      QtCore --> QWindows
+    }
+
+    component "dmforge::ui" as CompUI
+    component "dmforge::core" as CompCore
+    component "dmforge::infra" as CompInfra
+
+    CompUI -[hidden]down- CompCore
+    CompCore -[hidden]down- CompInfra
+
+    MainExe .right.> CompUI : <<manifest>>
+    MainExe .right.> CompCore : <<manifest>>
+    MainExe .right.> CompInfra : <<manifest>>
+  }
+
+  node "Окружение ОС и внешние ресурсы" as EnvNode {
+    folder "Локальные каталоги\n(./saves/, ./backups/)" as LocalDirs #F2F2F2
+    artifact "session_active.json" as SessionFile
+    artifact "settings.json" as SettingsFile
+  }
+
+  MainExe --> LocalDirs : atomic save\n(ADR-005)
+  MainExe --> SessionFile : read / write\nsession state
+  MainExe --> SettingsFile : read / write\nconfig
+}
+
+@enduml

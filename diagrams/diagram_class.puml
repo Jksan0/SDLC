@@ -1,0 +1,164 @@
+@startuml DMForge_Class_Diagram
+title Диаграмма классов DM Forge
+
+<style>
+document {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  BorderThickness 1
+  Margin 12
+}
+</style>
+
+hide circle
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam roundcorner 0
+skinparam nodesep 60
+skinparam ranksep 55
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #F2F2F2
+  BorderColor #000000
+  BorderThickness 1.2
+  ArrowColor #000000
+}
+
+' === Уровень 1: UI ===
+class MainWindow {
+  - m_viewModel : MainViewModel*
+  - m_ui : Ui::MainWindow*
+  + MainWindow(vm : MainViewModel*, parent : QWidget*)
+  + renderEncounterState(state : EncounterState) : void
+  + updateTensionIndicator(level : TensionLevel) : void
+  - setupBindings() : void
+  - onNextTurnClicked() : void
+  - onAddCombatantClicked() : void
+}
+
+class MainViewModel {
+  - m_encounterService : std::shared_ptr<IEncounterService>
+  - m_tensionDirector : std::shared_ptr<ITensionDirector>
+  - m_storage : std::shared_ptr<ISessionRepository>
+  - m_currentState : EncounterState
+  + startNewEncounter() : void
+  + advanceTurn() : void
+  + addCombatant(combatant : CombatantModel) : void
+  + applyDamage(id : QString, damage : int) : void
+  + triggerAutoSave() : bool
+  + stateChanged() : void <<signal>>
+  + tensionUpdated(level : TensionLevel) : void <<signal>>
+}
+
+' === Уровень 2: Контракты и состояние ===
+enum TensionLevel {
+  CALM
+  RISING
+  CRITICAL
+  CLIMAX
+}
+
+interface ITensionDirector <<interface>> {
+  + evaluateTension(state : EncounterState) : TensionLevel
+  + calculateTensionScore(state : EncounterState) : double
+  + suggestComplication(level : TensionLevel) : QString
+}
+
+interface IEncounterService <<interface>> {
+  + startEncounter() : void
+  + nextTurn() : EncounterState
+  + addCombatant(combatant : CombatantModel) : void
+  + removeCombatant(id : QString) : void
+  + applyDamage(id : QString, amount : int) : void
+  + getCurrentState() : EncounterState
+}
+
+class EncounterState {
+  + sessionId : QString
+  + roundNumber : int
+  + activeTurnIndex : int
+  + tensionScore : double
+  + combatants : std::vector<CombatantModel>
+}
+
+interface ISessionRepository <<interface>> {
+  + saveAtomic(state : EncounterState, path : QString) : bool
+  + load(path : QString) : std::optional<EncounterState>
+}
+
+' === Уровень 3: Реализации и модели ===
+class EncounterDirector {
+  - m_state : EncounterState
+  - m_baseDifficulty : double
+  + startEncounter() : void
+  + nextTurn() : EncounterState
+  + addCombatant(combatant : CombatantModel) : void
+  + removeCombatant(id : QString) : void
+  + applyDamage(id : QString, amount : int) : void
+  + getCurrentState() : EncounterState
+  + evaluateTension(state : EncounterState) : TensionLevel
+  + calculateTensionScore(state : EncounterState) : double
+  + suggestComplication(level : TensionLevel) : QString
+  - sortByInitiative() : void
+}
+
+class CombatantModel {
+  + id : QString
+  + name : QString
+  + initiative : int
+  + maxHp : int
+  + currentHp : int
+  + armorClass : int
+  + isPlayer : bool
+  + conditions : QStringList
+  + takeDamage(amount : int) : void
+  + heal(amount : int) : void
+  + isAlive() : bool
+}
+
+class JsonSessionStorage {
+  - m_backupDir : QString
+  + JsonSessionStorage(backupDir : QString)
+  + saveAtomic(state : EncounterState, path : QString) : bool
+  + load(path : QString) : std::optional<EncounterState>
+  - serializeToJson(state : EncounterState) : QByteArray
+  - deserializeFromJson(raw : QByteArray) : std::optional<EncounterState>
+}
+
+' Горизонтальное выравнивание уровней
+TensionLevel -[hidden]right- ITensionDirector
+ITensionDirector -[hidden]right- IEncounterService
+IEncounterService -[hidden]right- EncounterState
+EncounterState -[hidden]right- ISessionRepository
+
+EncounterDirector -[hidden]right- CombatantModel
+CombatantModel -[hidden]right- JsonSessionStorage
+
+' Связи Уровня 1
+MainWindow "1" -right-> "1" MainViewModel : - m_viewModel
+
+' Связи Уровень 1 -> Уровень 2 (веером вниз без пересечений)
+MainViewModel -down-> "1" ITensionDirector : - m_tensionDirector
+MainViewModel -down-> "1" IEncounterService : - m_encounterService
+MainViewModel "1" *-down- "1" EncounterState : - m_currentState
+MainViewModel -down-> "1" ISessionRepository : - m_storage
+
+' Связи Уровня 2 и Уровня 3
+ITensionDirector .left.> TensionLevel : <<uses>>
+
+EncounterDirector .up.|> ITensionDirector
+EncounterDirector .up.|> IEncounterService
+EncounterDirector "1" *-up- "1" EncounterState : - m_state
+
+EncounterState "1" o-down- "0..*" CombatantModel : + combatants
+
+JsonSessionStorage .up.|> ISessionRepository
+JsonSessionStorage .up.> EncounterState : <<serializes>>
+
+@enduml

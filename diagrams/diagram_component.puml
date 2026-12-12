@@ -1,0 +1,108 @@
+@startuml DMForge_Component_Diagram
+title Диаграмма компонентов и интерфейсных связей системы «DM Forge»
+
+top to bottom direction
+
+<style>
+document {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  BorderThickness 1
+  Margin 12
+}
+</style>
+
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam componentStyle uml2
+skinparam roundcorner 4
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  BorderThickness 1.5
+  FontStyle bold
+}
+
+skinparam component {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+  BorderThickness 1
+}
+
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  BorderThickness 1.2
+}
+
+skinparam artifact {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+}
+
+skinparam folder {
+  BackgroundColor #F2F2F2
+  BorderColor #000000
+}
+
+package "dmforge::ui" <<component>> {
+  component ":MainWindow" as MainWindow
+  component ":MainViewModel" as MainViewModel
+
+  MainWindow -- MainViewModel : UI binding
+}
+
+interface "IEncounterService" as IEnc
+interface "ITensionDirector" as ITen
+interface "ISessionRepository" as IRepo
+
+package "dmforge::core" <<component>> {
+  component ":EncounterDirector" as EncounterDirector
+  component ":TensionCalculator" as TensionCalculator
+  component ":CombatantRegistry" as CombatantRegistry
+
+  EncounterDirector --> TensionCalculator : tension rules
+  EncounterDirector --> CombatantRegistry : initiative order
+}
+
+interface "IJsonSerializer" as ISer
+interface "IAtomicFileWriter" as IWriter
+
+package "dmforge::infra" <<component>> {
+  component ":JsonSessionStorage" as JsonSessionStorage
+  component ":QtJsonSerializer" as QtJsonSerializer
+  component ":AtomicFileWriter" as AtomicFileWriter
+}
+
+node "Внешнее окружение" as Env {
+  folder "Локальные каталоги\n(./saves/, ./backups/)" as SavesDir
+  artifact "session_active.json" as SessionJson
+  artifact "settings.json" as SettingsJson
+}
+
+' Связи UI -> Core & Infra через интерфейсы
+MainViewModel --> IEnc : uses
+MainViewModel --> ITen : uses
+MainViewModel --> IRepo : uses
+
+IEnc ..> EncounterDirector : realizes
+ITen ..> EncounterDirector : realizes
+IRepo ..> JsonSessionStorage : realizes
+
+' Связи внутри Infra через интерфейсы
+JsonSessionStorage --> ISer : uses
+JsonSessionStorage --> IWriter : uses
+
+ISer ..> QtJsonSerializer : realizes
+IWriter ..> AtomicFileWriter : realizes
+
+' Связи с внешним окружением
+AtomicFileWriter --> SavesDir : atomic save\n(*.tmp -> *.json)
+JsonSessionStorage --> SessionJson : read / write state
+JsonSessionStorage --> SettingsJson : load config
+
+@enduml
